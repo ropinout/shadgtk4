@@ -42,6 +42,11 @@ jobs:
 
       - name: Build Windows bundle with PyInstaller
         run: |
+          UCRT64_DIR="$(cygpath -m /ucrt64)"
+          EXTRA_BINS=()
+          for dll in "$UCRT64_DIR"/bin/librsvg-2-*.dll; do
+            [ -f "$dll" ] && EXTRA_BINS+=(--add-binary "$dll;.")
+          done
           pyinstaller \
             --noconfirm \
             --clean \
@@ -50,10 +55,11 @@ jobs:
             --name shadgui \
             --add-data "shadgui/ui/style.css;shadgui/ui" \
             --add-data "shadgui/ui/shad-logo.svg;shadgui/ui" \
-            --add-data "/ucrt64/lib/girepository-1.0;lib/girepository-1.0" \
-            --add-data "/ucrt64/lib/gdk-pixbuf-2.0;lib/gdk-pixbuf-2.0" \
-            --add-binary "/ucrt64/bin/libgtk-4-1.dll;." \
-            --add-binary "/ucrt64/bin/libadwaita-1-0.dll;." \
+            --add-data "$UCRT64_DIR/lib/girepository-1.0;lib/girepository-1.0" \
+            --add-data "$UCRT64_DIR/lib/gdk-pixbuf-2.0;lib/gdk-pixbuf-2.0" \
+            --add-binary "$UCRT64_DIR/bin/libgtk-4-1.dll;." \
+            --add-binary "$UCRT64_DIR/bin/libadwaita-1-0.dll;." \
+            "${EXTRA_BINS[@]}" \
             --hidden-import=gi.repository.Gtk \
             --hidden-import=gi.repository.Adw \
             --hidden-import=gi.repository.Gdk \
