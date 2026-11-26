@@ -121,7 +121,7 @@ def format_date_separator(ts: int | float | str | None, lang: str | None = None)
         weekday = PERSIAN_WEEKDAYS[dt.weekday()]
         month_name = JALALI_MONTHS[jm - 1]
         return f"{weekday}، {to_persian_digits(jd)} {month_name} {to_persian_digits(jy)}"
-    return dt.strftime("%a, %b %-d, %Y")
+    return f"{dt.strftime('%a, %b')} {dt.day}, {dt.year}"
 
 
 def format_chat_time(
