@@ -50,13 +50,19 @@ jobs:
             --name shadgui \
             --add-data "shadgui/ui/style.css;shadgui/ui" \
             --add-data "shadgui/ui/shad-logo.svg;shadgui/ui" \
+            --add-data "/ucrt64/lib/girepository-1.0;lib/girepository-1.0" \
+            --add-data "/ucrt64/lib/gdk-pixbuf-2.0;lib/gdk-pixbuf-2.0" \
+            --add-binary "/ucrt64/bin/libgtk-4-1.dll;." \
+            --add-binary "/ucrt64/bin/libadwaita-1-0.dll;." \
             --hidden-import=gi.repository.Gtk \
             --hidden-import=gi.repository.Adw \
             --hidden-import=gi.repository.Gdk \
+            --hidden-import=gi.repository.Gsk \
             --hidden-import=gi.repository.Gio \
             --hidden-import=gi.repository.GLib \
             --hidden-import=gi.repository.GObject \
             --hidden-import=gi.repository.Pango \
+            --hidden-import=gi.repository.Graphene \
             run.py
 
       - name: Bundle GTK4/Libadwaita schemas and icon themes
@@ -68,6 +74,15 @@ jobs:
           cp -Rn /ucrt64/share/icons/Adwaita "$INTERNAL_DIR/share/icons/" || true
           cp -Rn /ucrt64/share/icons/hicolor "$INTERNAL_DIR/share/icons/" || true
           test -f dist/shadgui/shadgui.exe
+          test -f "$INTERNAL_DIR/lib/girepository-1.0/Gtk-4.0.typelib"
+          test -f "$INTERNAL_DIR/lib/girepository-1.0/Adw-1.typelib"
+
+      - name: Smoke test frozen EXE imports on Windows
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          .\dist\shadgui\shadgui.exe --check-imports
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package Windows ZIP archive
         shell: pwsh
