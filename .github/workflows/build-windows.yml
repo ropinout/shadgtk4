@@ -1,0 +1,80 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 UCRT64 with GTK4, Libadwaita & PyInstaller
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cryptography
+            mingw-w64-ucrt-x86_64-python-requests
+            mingw-w64-ucrt-x86_64-python-websockets
+            mingw-w64-ucrt-x86_64-python-pytest
+            mingw-w64-ucrt-x86_64-pyinstaller
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-gdk-pixbuf2
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-gobject-introspection
+
+      - name: Run unit tests on Windows
+        run: pytest -v
+
+      - name: Build Windows bundle with PyInstaller
+        run: |
+          pyinstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --onedir \
+            --name shadgui \
+            --add-data "shadgui/ui/style.css;shadgui/ui" \
+            --add-data "shadgui/ui/shad-logo.svg;shadgui/ui" \
+            --hidden-import=gi.repository.Gtk \
+            --hidden-import=gi.repository.Adw \
+            --hidden-import=gi.repository.Gdk \
+            --hidden-import=gi.repository.Gio \
+            --hidden-import=gi.repository.GLib \
+            --hidden-import=gi.repository.GObject \
+            --hidden-import=gi.repository.Pango \
+            run.py
+
+      - name: Bundle GTK4/Libadwaita schemas and icon themes
+        run: |
+          INTERNAL_DIR="dist/shadgui/_internal"
+          mkdir -p "$INTERNAL_DIR/share/glib-2.0" "$INTERNAL_DIR/share/icons"
+          cp -Rn /ucrt64/share/glib-2.0/schemas "$INTERNAL_DIR/share/glib-2.0/"
+          glib-compile-schemas "$INTERNAL_DIR/share/glib-2.0/schemas"
+          cp -Rn /ucrt64/share/icons/Adwaita "$INTERNAL_DIR/share/icons/" || true
+          cp -Rn /ucrt64/share/icons/hicolor "$INTERNAL_DIR/share/icons/" || true
+          test -f dist/shadgui/shadgui.exe
+
+      - name: Package Windows ZIP archive
+        shell: pwsh
+        run: Compress-Archive -Path dist/shadgui/* -DestinationPath shadgui-windows-x64.zip -Force
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadgui-windows-x64
+          path: shadgui-windows-x64.zip
